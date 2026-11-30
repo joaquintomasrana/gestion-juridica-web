@@ -78,6 +78,70 @@ El sistema maneja información alcanzada por el secreto profesional, así que la
 | Archivos estáticos | WhiteNoise |
 | Despliegue | Render |
 
+## Arquitectura
+
+La aplicación es un **monolito Django** con arquitectura **MVT** (Modelo, Vista, Plantilla): el servidor arma cada página en HTML completo y la envía al navegador, sin una API ni JavaScript de por medio.
+
+### Infraestructura
+
+```mermaid
+flowchart LR
+    U["Navegador<br/>(computadora o celular)"]
+
+    subgraph Render["Render (servicio web)"]
+        G["Gunicorn"]
+        D["Aplicación Django"]
+        M[("Disco efímero<br/>media/: adjuntos")]
+        G --> D
+        D --> M
+    end
+
+    N[("Neon<br/>PostgreSQL")]
+    GH["GitHub<br/>rama main"]
+
+    U -- "HTTPS" --> G
+    D -- "DATABASE_URL" --> N
+    GH -. "push = despliegue automático" .-> Render
+```
+
+En desarrollo, el mismo código corre con `runserver` y SQLite. Lo que cambia son las variables de entorno.
+
+### Recorrido de una petición
+
+```mermaid
+flowchart TB
+    B["Navegador"] -->|"GET / POST"| MW
+
+    subgraph Django
+        MW["Middleware<br/>seguridad/HTTPS · WhiteNoise · sesión · CSRF · autenticación · mensajes"]
+        URL["URLs<br/>gestion_juridica/urls.py → expedientes/urls.py"]
+        V["Vistas basadas en clases<br/>LoginRequiredMixin + filtro por titular"]
+        F["Formularios<br/>validaciones"]
+        MOD["Modelos<br/>ORM"]
+        T["Plantillas<br/>base.html + context processor del tema"]
+
+        MW --> URL --> V
+        V <--> F
+        V <--> MOD
+        V --> T
+    end
+
+    MW -. "CSS, tipografías y logo" .-> ST["Archivos estáticos<br/>(WhiteNoise)"]
+    MOD <--> DB[("Base de datos<br/>SQLite / PostgreSQL")]
+    V -->|"descarga protegida"| MED[("Adjuntos<br/>media/")]
+    T -->|"HTML"| B
+```
+
+1. **Middleware.** Cada petición atraviesa primero las capas transversales: redirección a HTTPS, sesión, verificación del token CSRF en los POST e identificación del usuario. Los archivos estáticos los resuelve WhiteNoise en esta etapa, sin llegar a las vistas.
+2. **URLs.** Las rutas del proyecto (registro, login, logout, tema y admin) están en `gestion_juridica/urls.py`. Las de la aplicación se incluyen desde `expedientes/urls.py`.
+3. **Vistas.** Son vistas basadas en clases que exigen sesión. Cada consulta se limita a los datos del usuario:
+   - `ExpedientePropioMixin` filtra los expedientes por titular.
+   - `HijoPropioMixin` alcanza al titular a través del expediente (partes, pasos, vencimientos, honorarios, gastos y adjuntos).
+   - Si el recurso es ajeno, la vista responde 404.
+4. **Formularios y modelos.** Los formularios validan los datos. El ORM traduce las operaciones a SQL, el mismo código para SQLite y PostgreSQL.
+5. **Plantillas.** Arman el HTML a partir de `base.html`. Un *context processor* agrega a todas las páginas el tema elegido (claro u oscuro), que se lee de una cookie.
+6. **Adjuntos.** No tienen una URL pública. Los entrega `AdjuntoDescargarView`, que antes verifica la sesión y el titular.
+
 ## Modelo de datos
 
 ```mermaid
