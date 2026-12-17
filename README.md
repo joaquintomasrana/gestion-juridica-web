@@ -2,8 +2,6 @@
 
 Sistema web multiusuario para la gestión de expedientes de un estudio jurídico. Permite administrar causas, partes intervinientes, pasos procesales, vencimientos, honorarios, gastos y documentación adjunta. Se accede con usuario y contraseña, y los datos se almacenan de forma centralizada en la nube.
 
-> Proyecto de práctica profesional — Teclab.
-
 **Aplicación publicada:** https://gestion-juridica.onrender.com
 
 ## Demostración
@@ -331,7 +329,7 @@ Para un uso real en un estudio jurídico:
 
 ## Uso de datos
 
-Se trata de un proyecto académico, y se utiliza **exclusivamente con datos ficticios**. No contiene, ni está destinado a contener, información real de clientes.
+La versión publicada es una demostración y se utiliza **exclusivamente con datos ficticios**. No se deben cargar datos reales de clientes hasta completar los puntos de "Trabajo futuro": almacenamiento persistente de adjuntos, copias de seguridad probadas, medidas de seguridad adicionales y la revisión de la Ley 25.326.
 
 ## Autor
 

@@ -8,12 +8,6 @@
 .env
 .env.*
 !.env.example
-hoja_de_ruta.md
-apuntes_defensa.md
-# Informe final de la práctica (se entrega aparte, no va al repositorio),
-# en cualquier formato exportado: .docx, .pdf, .md...
-[Ii]nforme*final*
-
 
 # --- Entorno virtual ---
 .venv/
@@ -34,12 +28,8 @@ db.sqlite3-journal
 *.log
 # Configuracion local que a veces se usa aparte
 local_settings.py
-ruta.md
-consigna_*.md
 # Archivos subidos por los usuarios (adjuntos) - NO van al repo
 /media/
 
 # Estáticos generados por collectstatic (se regeneran en cada despliegue)
 /staticfiles/
-
-Guion review tecnica final.docx
