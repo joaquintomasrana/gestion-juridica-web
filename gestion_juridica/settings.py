@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 import os
+from datetime import timedelta
 from pathlib import Path
 from dotenv import load_dotenv
 import dj_database_url
@@ -74,6 +75,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    "axes",  # bloqueo por intentos fallidos de inicio de sesión (ver más abajo)
     "expedientes",
 ]
 
@@ -90,6 +92,8 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Va último: muestra la página de bloqueo cuando axes rechaza un login.
+    'axes.middleware.AxesMiddleware',
 ]
 
 ROOT_URLCONF = 'gestion_juridica.urls'
@@ -203,6 +207,24 @@ STORAGES = {
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Autenticación
+# Django prueba los backends en orden. AxesStandaloneBackend va primero: si ese
+# usuario, desde esa IP, está bloqueado, corta ahí y ni siquiera mira la contraseña.
+# Si no, ModelBackend hace la verificación normal de usuario y contraseña.
+AUTHENTICATION_BACKENDS = [
+    "axes.backends.AxesStandaloneBackend",
+    "django.contrib.auth.backends.ModelBackend",
+]
+
+# Bloqueo por intentos fallidos (django-axes). Cubre el login de la app y el del admin.
+AXES_FAILURE_LIMIT = 5                        # al 5.º intento fallido se bloquea
+AXES_COOLOFF_TIME = timedelta(minutes=30)     # el bloqueo dura 30 minutos
+# Se bloquea la combinación usuario + IP: quien adivina desde otra IP no te deja
+# afuera a vos. Bloquear solo por usuario permitiría que cualquiera bloquee tu cuenta.
+AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
+AXES_RESET_ON_SUCCESS = True                  # un login correcto pone el contador en cero
+AXES_CLIENT_IP_CALLABLE = "gestion_juridica.ip_cliente.obtener_ip_cliente"
+AXES_LOCKOUT_TEMPLATE = "registration/bloqueado.html"
+
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "expedientes:inicio"
 LOGOUT_REDIRECT_URL = "login"

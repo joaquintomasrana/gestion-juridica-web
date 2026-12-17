@@ -688,6 +688,91 @@ class RegistroCerradoTests(TestCase):
         self.assertNotContains(respuesta, "/registro/")
 
 
+# --- Bloqueo por intentos fallidos (django-axes) -------------------------------
+
+class BloqueoLoginTests(TestCase):
+    """5 intentos fallidos bloquean ese usuario, desde esa IP, durante 30 minutos."""
+
+    CLAVE = "Clave-correcta-123"
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.usuario = User.objects.create_user("abogado", password=cls.CLAVE)
+
+    def intentar(self, clave, ip="10.0.0.1", url=None):
+        return self.client.post(
+            url or reverse("login"),
+            {"username": "abogado", "password": clave},
+            REMOTE_ADDR=ip,
+        )
+
+    def fallar(self, veces, ip="10.0.0.1"):
+        for _ in range(veces):
+            self.intentar("mala", ip=ip)
+
+    def test_cuatro_fallos_todavia_permiten_entrar(self):
+        self.fallar(4)
+        self.assertRedirects(self.intentar(self.CLAVE), reverse("expedientes:inicio"))
+
+    def test_al_quinto_fallo_bloquea_aunque_la_clave_sea_correcta(self):
+        self.fallar(5)
+        respuesta = self.intentar(self.CLAVE)
+        self.assertContains(respuesta, "Acceso bloqueado temporalmente", status_code=429)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_el_bloqueo_no_afecta_al_mismo_usuario_desde_otra_ip(self):
+        # Así un atacante no puede dejarte afuera de tu propia cuenta.
+        self.fallar(5, ip="10.0.0.1")
+        self.assertRedirects(self.intentar(self.CLAVE, ip="10.0.0.2"), reverse("expedientes:inicio"))
+
+    def test_el_bloqueo_vence_a_los_30_minutos(self):
+        from axes.models import AccessAttempt
+
+        self.fallar(5)
+        hace_31_minutos = timezone.now() - timedelta(minutes=31)
+        AccessAttempt.objects.update(attempt_time=hace_31_minutos)
+        self.assertRedirects(self.intentar(self.CLAVE), reverse("expedientes:inicio"))
+
+    def test_un_login_correcto_reinicia_el_contador(self):
+        self.fallar(4)
+        self.intentar(self.CLAVE)
+        self.client.logout()
+        self.fallar(4)  # 4 nuevos fallos: si el contador no se reiniciara, serían 8
+        self.assertRedirects(self.intentar(self.CLAVE), reverse("expedientes:inicio"))
+
+    def test_el_admin_tambien_queda_protegido(self):
+        self.usuario.is_staff = True
+        self.usuario.save()
+        url_admin = reverse("admin:login")
+        for _ in range(5):
+            self.intentar("mala", url=url_admin)
+        respuesta = self.intentar(self.CLAVE, url=url_admin)
+        self.assertEqual(respuesta.status_code, 429)
+
+
+class IpClienteTests(TestCase):
+    """Qué IP se usa para el bloqueo: en Render, la que informa Cloudflare."""
+
+    def pedido(self, **encabezados):
+        from django.test import RequestFactory
+
+        return RequestFactory().get("/", REMOTE_ADDR="10.9.9.9", **encabezados)
+
+    def test_en_render_usa_la_ip_de_cloudflare_e_ignora_x_forwarded_for(self):
+        from gestion_juridica.ip_cliente import obtener_ip_cliente
+
+        pedido = self.pedido(HTTP_CF_CONNECTING_IP="200.1.2.3", HTTP_X_FORWARDED_FOR="1.1.1.1")
+        with self.settings(EN_RENDER=True):
+            self.assertEqual(obtener_ip_cliente(pedido), "200.1.2.3")
+
+    def test_en_local_usa_la_conexion_directa(self):
+        from gestion_juridica.ip_cliente import obtener_ip_cliente
+
+        pedido = self.pedido(HTTP_CF_CONNECTING_IP="200.1.2.3")
+        with self.settings(EN_RENDER=False):
+            self.assertEqual(obtener_ip_cliente(pedido), "10.9.9.9")
+
+
 # --- Modo oscuro ----------------------------------------------------------------
 
 class ModoOscuroTests(DosUsuariosTestCase):

@@ -45,6 +45,8 @@ El sistema maneja información alcanzada por el secreto profesional, así que la
 - **Aislamiento de datos por usuario.**
   - Todas las consultas filtran por el titular del expediente. Las entidades asociadas lo alcanzan a través de su expediente.
   - El titular lo asigna siempre el servidor, nunca el formulario.
+- **Sin registro público.** Las cuentas las crea el administrador.
+- **Bloqueo por intentos fallidos** (django-axes). Después de 5 intentos fallidos, ese usuario queda bloqueado desde esa IP durante 30 minutos, tanto en el login de la aplicación como en el del admin. El bloqueo es por usuario e IP, así que nadie puede dejar afuera al titular desde otra conexión. En producción la IP se toma del encabezado de Cloudflare, que el visitante no puede falsificar.
 - **404 en lugar de 403** ante un recurso ajeno: no se revela si el recurso existe.
 - **Descarga protegida de adjuntos.** Los archivos no tienen una URL pública: se sirven a través de una vista que exige sesión y verifica el titular.
 - **Acciones que modifican datos solo por POST**, con protección CSRF. Esto incluye marcar como cumplido, cambiar el tema y cerrar sesión.
@@ -65,6 +67,7 @@ El sistema maneja información alcanzada por el secreto profesional, así que la
 | Interfaz | Plantillas de Django + Pico.css, sin JavaScript; tipografías Newsreader y Libre Franklin |
 | Servidor de producción | Gunicorn |
 | Archivos estáticos | WhiteNoise |
+| Bloqueo por intentos fallidos | django-axes |
 | Despliegue | Render |
 
 ## Arquitectura
@@ -198,6 +201,7 @@ Al eliminar un expediente se eliminan también sus entidades asociadas y los arc
 gestion-juridica-web/
 ├── gestion_juridica/          # Configuración del proyecto (settings, urls, wsgi)
 │   ├── views.py               # Cambio de tema (claro/oscuro)
+│   ├── ip_cliente.py          # IP real del visitante, para el bloqueo por intentos fallidos
 │   └── context_processors.py  # Pone el tema elegido a disposición de todas las plantillas
 ├── expedientes/               # Aplicación principal
 │   ├── models.py              # Modelos de datos
@@ -273,10 +277,11 @@ Después, abrir http://127.0.0.1:8000/ en el navegador.
 python manage.py test expedientes
 ```
 
-La suite tiene **81 pruebas automáticas**. Cubren:
+La suite tiene **89 pruebas automáticas**. Cubren:
 
 - el aislamiento entre usuarios, tanto en consultas como en modificaciones;
 - que no exista el registro público de cuentas;
+- el bloqueo por intentos fallidos y la IP que se usa para aplicarlo;
 - las validaciones;
 - los archivos adjuntos y su descarga protegida;
 - el dashboard y el panel de vencimientos, incluida la cantidad de consultas a la base;
@@ -315,7 +320,7 @@ Para un uso real en un estudio jurídico:
 - Estudios con varios profesionales y roles, con expedientes compartidos.
 - Almacenamiento persistente y privado para los adjuntos.
 - Copias de seguridad automáticas y probadas.
-- Recuperación de contraseña por email, verificación en dos pasos y bloqueo ante intentos fallidos.
+- Recuperación de contraseña por email y verificación en dos pasos.
 - Registro de auditoría: quién consultó o modificó cada expediente.
 - Revisión de los requisitos de la Ley 25.326 de protección de datos personales, en particular sobre la transferencia internacional de datos.
 

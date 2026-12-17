@@ -19,7 +19,7 @@ El sistema guarda información alcanzada por el secreto profesional. Por eso las
 
 | Tipo de prueba | Cantidad | Resultado |
 |---|---|---|
-| A. Pruebas automáticas (tests de Django) | 81 | ✅ 81 aprobadas |
+| A. Pruebas automáticas (tests de Django) | 89 | ✅ 89 aprobadas |
 | B. Pruebas de seguridad sobre la aplicación publicada | 14 | ✅ 14 aprobadas |
 | C. Pruebas funcionales manuales (escritorio y celular) | 18 | ✅ 18 aprobadas |
 
@@ -35,7 +35,7 @@ Se ejecutan con:
 python manage.py test expedientes
 ```
 
-Resultado: `Ran 81 tests ... OK`.
+Resultado: `Ran 89 tests ... OK`.
 
 Cada prueba crea su propia base de datos temporal, que se descarta al terminar. Las pruebas de adjuntos usan además una carpeta temporal para los archivos.
 
@@ -62,7 +62,9 @@ La mayoría de las pruebas usa **dos usuarios**: Ana, que intenta acceder, y Bet
 | `UltimaActualizacionTests` | 6 | Editar el expediente, y crear, editar o eliminar cualquiera de sus entidades asociadas, actualiza su fecha de última actualización sin cambiar la de creación; "Cumplido" también la actualiza; un cambio no afecta expedientes de otros usuarios; el listado muestra primero el de actividad más reciente y su fecha real |
 | `ModoOscuroTests` | 7 | El tema claro es el predeterminado; el switch alterna entre claro y oscuro, lo recuerda con una cookie y vuelve a la página donde estaba el usuario; la cookie es HttpOnly, SameSite=Lax y dura un año; no redirige a sitios externos; funciona sin sesión iniciada; solo acepta POST con token CSRF; un valor manipulado en la cookie se trata como tema claro |
 | `RegistroCerradoTests` | 2 | No existe el registro público: `/registro/` responde 404 por GET y por POST sin crear la cuenta, y el login no ofrece crear una |
-| **Total** | **81** | |
+| `BloqueoLoginTests` | 6 | Con 4 intentos fallidos todavía se puede entrar; al 5.º se bloquea (429) aunque después se use la contraseña correcta; el bloqueo no afecta al mismo usuario desde otra IP; vence a los 30 minutos; un login correcto reinicia el contador; el login del admin también queda protegido |
+| `IpClienteTests` | 2 | En producción la IP se toma del encabezado de Cloudflare (`CF-Connecting-IP`) y se ignora `X-Forwarded-For`, que el visitante puede falsificar; en local se usa la conexión directa |
+| **Total** | **89** | |
 
 ### A.2 Validación de las pruebas (pruebas de mutación)
 

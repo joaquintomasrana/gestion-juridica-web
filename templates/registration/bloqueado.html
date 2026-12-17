@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block titulo %}Acceso bloqueado{% endblock %}
+{% block contenido %}
+    <article>
+        <h1>Acceso bloqueado temporalmente</h1>
+        {# No dice si el usuario existe: el mensaje es el mismo para cualquier nombre. #}
+        <p>Hubo demasiados intentos fallidos de inicio de sesión. Por seguridad, el acceso queda bloqueado durante 30 minutos.</p>
+        <p>Si fuiste vos y no recordás la contraseña, esperá ese tiempo o pedile al administrador que te desbloquee.</p>
+    </article>
+{% endblock %}
