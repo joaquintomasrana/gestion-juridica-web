@@ -667,6 +667,27 @@ class ObservacionesPasoTests(DosUsuariosTestCase):
         self.assertContains(respuesta, 'rows="15"')
 
 
+# --- Registro cerrado -----------------------------------------------------------
+
+class RegistroCerradoTests(TestCase):
+    """No hay registro público: las cuentas se crean desde el admin."""
+
+    def test_la_url_de_registro_no_existe(self):
+        self.assertEqual(self.client.get("/registro/").status_code, 404)
+        self.assertEqual(
+            self.client.post("/registro/", {
+                "username": "intruso", "password1": "Clave-larga-123", "password2": "Clave-larga-123",
+            }).status_code,
+            404,
+        )
+        self.assertFalse(User.objects.filter(username="intruso").exists())
+
+    def test_el_login_no_ofrece_crear_cuenta(self):
+        respuesta = self.client.get(reverse("login"))
+        self.assertNotContains(respuesta, "Crear")
+        self.assertNotContains(respuesta, "/registro/")
+
+
 # --- Modo oscuro ----------------------------------------------------------------
 
 class ModoOscuroTests(DosUsuariosTestCase):

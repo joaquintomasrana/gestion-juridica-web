@@ -4,20 +4,11 @@ Sistema web multiusuario para la gestión de expedientes de un estudio jurídico
 
 **Aplicación publicada:** https://gestion-juridica.onrender.com
 
-## Demostración
+## Acceso
 
-La aplicación publicada tiene cargados dos usuarios de demostración, con **datos exclusivamente ficticios**:
-
-| Usuario | Contraseña | Contenido |
-|---|---|---|
-| `ana.demo` | `demo-gestion-2026` | 12 expedientes con partes, pasos, vencimientos, honorarios y gastos |
-| `beto.demo` | `demo-gestion-2026` | 4 expedientes |
-
-Para comprobar el aislamiento entre usuarios: con la sesión de `beto.demo`, abrir la URL de un expediente de `ana.demo`. La aplicación responde "No encontramos lo que buscás".
+El acceso es **solo por invitación**: no hay registro público. Las cuentas las crea el administrador desde el panel de Django (`/admin/` → Usuarios → Agregar).
 
 > La aplicación usa planes gratuitos: si nadie la usó en los últimos minutos, **la primera visita puede tardar cerca de un minuto** en responder.
->
-> Las contraseñas de demostración son públicas a propósito. Cualquier persona puede modificar esos datos, y se restauran ejecutando el comando `cargar_demo`.
 
 ## Descripción
 
@@ -27,7 +18,7 @@ Este proyecto propone una aplicación web centralizada, accesible desde cualquie
 
 ## Características
 
-- **Usuarios:** registro, inicio y cierre de sesión.
+- **Usuarios:** inicio y cierre de sesión. Las cuentas se crean desde el admin.
 - **Pantalla inicial (dashboard):** el estado del trabajo de un vistazo.
   - Expedientes en trámite.
   - Vencimientos de hoy y de los próximos 7 días, con botón para marcarlos como cumplidos.
@@ -131,7 +122,7 @@ flowchart TB
 ```
 
 1. **Middleware.** Cada petición atraviesa primero las capas transversales: redirección a HTTPS, sesión, verificación del token CSRF en los POST e identificación del usuario. Los archivos estáticos los resuelve WhiteNoise en esta etapa, sin llegar a las vistas.
-2. **URLs.** Las rutas del proyecto (registro, login, logout, tema y admin) están en `gestion_juridica/urls.py`. Las de la aplicación se incluyen desde `expedientes/urls.py`.
+2. **URLs.** Las rutas del proyecto (login, logout, tema y admin) están en `gestion_juridica/urls.py`. Las de la aplicación se incluyen desde `expedientes/urls.py`.
 3. **Vistas.** Son vistas basadas en clases que exigen sesión. Cada consulta se limita a los datos del usuario:
    - `ExpedientePropioMixin` filtra los expedientes por titular.
    - `HijoPropioMixin` alcanza al titular a través del expediente (partes, pasos, vencimientos, honorarios, gastos y adjuntos).
@@ -206,7 +197,7 @@ Al eliminar un expediente se eliminan también sus entidades asociadas y los arc
 ```
 gestion-juridica-web/
 ├── gestion_juridica/          # Configuración del proyecto (settings, urls, wsgi)
-│   ├── views.py               # Registro de usuarios y cambio de tema (claro/oscuro)
+│   ├── views.py               # Cambio de tema (claro/oscuro)
 │   └── context_processors.py  # Pone el tema elegido a disposición de todas las plantillas
 ├── expedientes/               # Aplicación principal
 │   ├── models.py              # Modelos de datos
@@ -282,9 +273,10 @@ Después, abrir http://127.0.0.1:8000/ en el navegador.
 python manage.py test expedientes
 ```
 
-La suite tiene **79 pruebas automáticas**. Cubren:
+La suite tiene **81 pruebas automáticas**. Cubren:
 
 - el aislamiento entre usuarios, tanto en consultas como en modificaciones;
+- que no exista el registro público de cuentas;
 - las validaciones;
 - los archivos adjuntos y su descarga protegida;
 - el dashboard y el panel de vencimientos, incluida la cantidad de consultas a la base;
@@ -329,7 +321,7 @@ Para un uso real en un estudio jurídico:
 
 ## Uso de datos
 
-La versión publicada es una demostración y se utiliza **exclusivamente con datos ficticios**. No se deben cargar datos reales de clientes hasta completar los puntos de "Trabajo futuro": almacenamiento persistente de adjuntos, copias de seguridad probadas, medidas de seguridad adicionales y la revisión de la Ley 25.326.
+La aplicación publicada es la instancia de uso del estudio, pero por ahora contiene **solo datos ficticios**. No se deben cargar datos reales de clientes hasta completar los puntos de "Trabajo futuro": almacenamiento persistente de adjuntos, copias de seguridad probadas, medidas de seguridad adicionales y la revisión de la Ley 25.326.
 
 ## Autor
 

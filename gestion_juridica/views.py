@@ -1,21 +1,12 @@
-from django.contrib.auth.forms import UserCreationForm
 from django.shortcuts import redirect
-from django.urls import reverse_lazy
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
-from django.views.generic import CreateView
 
 # Nombre de la cookie que guarda el tema elegido, y sus dos valores posibles.
 COOKIE_TEMA = "tema"
 TEMA_CLARO = "claro"
 TEMA_OSCURO = "oscuro"
 UN_ANIO = 365 * 24 * 60 * 60  # en segundos
-
-
-class RegistroView(CreateView):
-    form_class = UserCreationForm
-    template_name = "registration/registro.html"
-    success_url = reverse_lazy("login")
 
 
 class CambiarTemaView(View):

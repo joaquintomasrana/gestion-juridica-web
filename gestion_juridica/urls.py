@@ -16,12 +16,13 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from .views import CambiarTemaView, RegistroView
+from .views import CambiarTemaView
 from django.contrib.auth import views as auth_views
 
+# No hay registro público: es un sistema de acceso por invitación.
+# Las cuentas se crean desde el admin (/admin/ → Usuarios → Agregar).
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('registro/', RegistroView.as_view(), name='registro'),
     path('tema/', CambiarTemaView.as_view(), name='tema'),
     path('login/', auth_views.LoginView.as_view(), name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
